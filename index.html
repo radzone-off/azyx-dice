@@ -100,19 +100,18 @@
       flex-direction: column;
       gap: 4px;
       box-shadow: 0 6px 18px rgba(0, 0, 0, 0.75);
-      pointer-events: auto;
-      user-select: none;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    .pick-roll-box.is-f2-hidden {
+      display: none !important;
     }
 
     .pick-roll-box.dragging {
       border-color: #FFD700;
       box-shadow: 0 10px 24px rgba(0, 0, 0, 0.9);
       cursor: grabbing;
-    }
-
-    .pick-roll-box {
-      cursor: grab;
-      touch-action: none;
     }
 
     .pick-roll-box button,
@@ -2203,10 +2202,28 @@
         select.appendChild(opt);
       }
       initDraggablePickBox();
+      initF2Toggle();
       renderColorFilters();
+      renderPickedStrip();
       renderStreamers();
+      updateStats();
+      changeBackground();
       rollDice(true);
     });
+
+    function initF2Toggle() {
+      const box = document.getElementById('pickRollBox');
+      if (!box) return;
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'F2' || e.code === 'F2') {
+          e.preventDefault();
+          const willShow = box.classList.contains('is-f2-hidden');
+          box.classList.toggle('is-f2-hidden', !willShow);
+          showSuccessToast(willShow ? 'Panel affiché (F2)' : 'Panel masqué (F2)');
+        }
+      });
+    }
 
     function initDraggablePickBox() {
       const box = document.getElementById('pickRollBox');
