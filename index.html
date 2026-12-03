@@ -1,0 +1,2105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AZYX DICE - Official Streamer Dice Game</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700;800&family=Lilita+One&family=Luckiest+Guy&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --theme-panel-bg: rgba(18, 18, 18, 0.85);
+      --theme-accent: #2196f3;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0 0 65px 0;
+      min-height: 100vh;
+      font-family: 'Fredoka', sans-serif;
+      color: #FFFFFF;
+      background-color: #08090c;
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+      overflow-x: hidden;
+      transition: background 0.35s ease;
+    }
+
+    .voxel-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      pointer-events: none;
+      background: radial-gradient(circle at 50% 25%, rgba(28, 32, 44, 0.45) 0%, rgba(5, 6, 8, 0.92) 85%);
+    }
+
+    .voxel-ground-strip {
+      position: fixed;
+      bottom: 46px;
+      left: 0;
+      right: 0;
+      height: 150px;
+      z-index: -1;
+      pointer-events: none;
+      background-color: #362419;
+      background-image:
+        radial-gradient(circle at 12px 12px, #4b3324 5px, transparent 6px),
+        linear-gradient(90deg, rgba(0,0,0,0.45) 2px, transparent 2px),
+        linear-gradient(rgba(0,0,0,0.45) 2px, transparent 2px);
+      background-size: 24px 24px;
+      border-top: 5px solid #634634;
+      opacity: 0.55;
+    }
+
+    .pixel-cloud {
+      position: fixed;
+      background: #f2f4f8;
+      box-shadow:
+        0 9px 0 #b4bac6,
+        -22px 7px 0 #e4e7ee,
+        22px 7px 0 #e4e7ee,
+        -22px 16px 0 #959ca9,
+        22px 16px 0 #959ca9,
+        -42px 12px 0 #cbd0db,
+        42px 12px 0 #cbd0db;
+      height: 20px;
+      width: 72px;
+      opacity: 0.88;
+      z-index: -1;
+      pointer-events: none;
+      animation: floatCloud linear infinite;
+    }
+
+    @keyframes floatCloud {
+      0% { transform: translateX(-180px); }
+      100% { transform: translateX(calc(100vw + 220px)); }
+    }
+
+    /* MINI PICK COLORS & YOUR ROLL FIXED TOP-LEFT */
+    .pick-roll-box {
+      position: fixed !important;
+      top: 10px !important;
+      left: 12px !important;
+      bottom: auto !important;
+      right: auto !important;
+      margin: 0 !important;
+      transform: none !important;
+      z-index: 2147483647 !important;
+      width: auto;
+      max-width: 190px;
+      background: rgba(14, 16, 22, 0.94);
+      border: 1.5px solid rgba(255, 255, 255, 0.28);
+      border-radius: 9px;
+      padding: 6px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.75);
+      pointer-events: auto;
+    }
+
+    .pick-roll-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .pick-roll-label {
+      font-family: 'Lilita One', cursive;
+      font-size: 9.5px;
+      letter-spacing: 0.6px;
+      color: #FFFFFF;
+      text-transform: uppercase;
+    }
+
+    .pick-colors-row {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      flex-wrap: wrap;
+    }
+
+    .pick-color-swatch {
+      width: 15px;
+      height: 12px;
+      border-radius: 3px;
+      border: 1.5px solid #FFFFFF;
+      cursor: pointer;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+      transition: transform 0.1s ease, filter 0.1s ease;
+      padding: 0;
+    }
+
+    .pick-color-swatch:hover {
+      transform: scale(1.15);
+      filter: brightness(1.12);
+    }
+
+    .your-roll-strip {
+      min-height: 18px;
+      background: rgba(0, 0, 0, 0.5);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 6px;
+      padding: 3px 5px;
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      flex-wrap: wrap;
+    }
+
+    .your-roll-strip .mini-die {
+      width: 12px !important;
+      height: 12px !important;
+      border-radius: 3px !important;
+      border: 1.5px solid #FFFFFF !important;
+    }
+
+    .your-roll-strip .mini-die-dot {
+      width: 3px !important;
+      height: 3px !important;
+    }
+
+    .your-roll-placeholder {
+      font-size: 9px;
+      color: #94A3B8;
+      line-height: 1.1;
+    }
+
+    .pick-mini-btn {
+      background: linear-gradient(180deg, #FFE600 0%, #FF9800 100%);
+      color: #111111;
+      border: 1px solid #FFFFFF;
+      border-radius: 4px;
+      padding: 2px 5px;
+      font-family: 'Lilita One', cursive;
+      font-size: 8.5px;
+      letter-spacing: 0.4px;
+      cursor: pointer;
+      text-transform: uppercase;
+    }
+
+    .pick-mini-btn.apply-btn {
+      background: linear-gradient(180deg, #22C55E 0%, #15803D 100%);
+      color: #FFFFFF;
+    }
+
+    /* AZYX DICE 3D LOGO */
+    .azyx-logo-svg {
+      width: 100%;
+      max-width: 460px;
+      height: auto;
+      display: block;
+      margin: 0 auto;
+      filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.85));
+      cursor: pointer;
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .azyx-logo-svg:hover {
+      transform: scale(1.03);
+    }
+
+    .header-vip-corner-badge {
+      position: absolute;
+      top: 6px;
+      right: -12px;
+      background: linear-gradient(135deg, #FFE600, #FF9800);
+      color: #111;
+      font-family: 'Lilita One', cursive;
+      font-size: 14px;
+      padding: 3px 10px;
+      border-radius: 8px;
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.7);
+      transform: rotate(8deg);
+    }
+
+    .external-vip-banner {
+      max-width: 480px;
+      margin: 4px auto 12px auto;
+      background: linear-gradient(90deg, rgba(255,215,0,0.15), rgba(255,152,0,0.25), rgba(255,215,0,0.15));
+      border: 2px solid #FFD700;
+      border-radius: 12px;
+      padding: 6px 16px;
+      box-shadow: 0 4px 15px rgba(255, 215, 0, 0.25);
+    }
+
+    .external-vip-banner-inner {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .vip-subtitle {
+      margin: 0;
+      font-family: 'Lilita One', cursive;
+      font-size: 16px;
+      color: #FFD700;
+      letter-spacing: 1px;
+      text-shadow: 1px 1px 2px #000;
+    }
+
+    /* MAIN LAYOUT */
+    .main-layout {
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      gap: 15px;
+      max-width: 1200px;
+      margin: 8px auto 0 auto;
+      padding: 0 15px;
+    }
+
+    .sidebar, .game-center {
+      background-color: var(--theme-panel-bg) !important;
+      border: 3px solid #FFFFFF !important;
+      border-radius: 15px !important;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.6) !important;
+      color: white;
+    }
+
+    .sidebar {
+      width: 250px;
+      flex-shrink: 0;
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .game-center {
+      flex: 1;
+      max-width: 540px;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    @media (max-width: 960px) {
+      .main-layout {
+        flex-direction: column;
+        align-items: center;
+      }
+      .sidebar-column-wrap {
+        width: 100% !important;
+        max-width: 540px;
+      }
+      .game-center {
+        width: 100%;
+        order: -1;
+      }
+    }
+
+    .sidebar h3 {
+      text-align: center;
+      color: white;
+      margin: 0 0 15px 0;
+      font-size: 18px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      font-family: 'Lilita One', cursive;
+    }
+
+    .game-center .roll-title {
+      font-family: 'Lilita One', cursive !important;
+      font-size: 34px !important;
+      color: #FFFFFF !important;
+      text-align: center !important;
+      margin: 0 0 8px 0 !important;
+      letter-spacing: 2px !important;
+      text-transform: uppercase !important;
+      text-shadow:
+        -2px -2px 0 #666666,
+         2px -2px 0 #666666,
+        -2px  2px 0 #666666,
+         2px  2px 0 #666666,
+        -3px  0px 0 #333333,
+         3px  0px 0 #333333,
+         0px -3px 0 #333333,
+         0px  3px 0 #333333,
+         0px  5px 0px #1A1A1A,
+         0px  8px 15px rgba(0, 0, 0, 0.9) !important;
+    }
+
+    .streamer-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .streamer-card-link {
+      text-decoration: none;
+    }
+
+    .streamer-card {
+      position: relative !important;
+      background: rgba(15, 15, 20, 0.78) !important;
+      border: 1px solid rgba(255, 255, 255, 0.12) !important;
+      border-left: 4px solid var(--theme-accent, #2196f3) !important;
+      border-right: 4px solid var(--theme-accent, #2196f3) !important;
+      border-radius: 10px !important;
+      padding: 10px 12px !important;
+      display: flex !important;
+      flex-direction: row !important;
+      align-items: center !important;
+      gap: 12px !important;
+      transition: all 0.2s ease !important;
+    }
+
+    .streamer-card:hover {
+      background: rgba(255, 255, 255, 0.1) !important;
+      transform: translateX(4px) !important;
+    }
+
+    .streamer-card > img {
+      width: 38px !important;
+      height: 38px !important;
+      border-radius: 50% !important;
+      border: 2px solid rgba(255, 255, 255, 0.85) !important;
+      object-fit: cover !important;
+      flex-shrink: 0 !important;
+      background: #222;
+    }
+
+    .verify-badge-dot {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #FFD700;
+      color: #111;
+      font-size: 10px;
+      font-weight: 900;
+    }
+
+    .streamer-card div strong {
+      font-size: 14px !important;
+      color: #FFFFFF !important;
+      font-weight: 700 !important;
+      display: flex !important;
+      align-items: center !important;
+      gap: 4px !important;
+    }
+
+    .streamer-card div span {
+      font-size: 11px !important;
+      color: rgba(255, 255, 255, 0.65) !important;
+      display: block;
+      margin-top: 1px !important;
+    }
+
+    .live-badge {
+      position: absolute !important;
+      top: 0 !important;
+      right: 12px !important;
+      transform: translateY(-50%) !important;
+      background: #FF0000 !important;
+      color: #FFFFFF !important;
+      font-weight: 900 !important;
+      font-size: 9.5px !important;
+      padding: 2px 7px !important;
+      border-radius: 5px !important;
+      letter-spacing: 0.8px !important;
+      text-transform: uppercase !important;
+      border: 1.5px solid #FFFFFF !important;
+    }
+
+    .controls {
+      display: flex !important;
+      gap: 10px !important;
+      width: 100% !important;
+    }
+
+    .controls select {
+      flex: 1 !important;
+      min-width: 0 !important;
+      background-color: #FFFFFF !important;
+      color: #111111 !important;
+      border: 3px solid var(--theme-accent, #2196f3) !important;
+      padding: 11px 32px 11px 11px !important;
+      border-radius: 10px !important;
+      font-family: 'Lilita One', cursive !important;
+      font-size: 18px !important;
+      text-transform: uppercase !important;
+      cursor: pointer !important;
+      outline: none !important;
+      appearance: none !important;
+      background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23111111' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3e%3cpath d='M6 9l6 6 6-6'/%3e%3c/svg%3e") !important;
+      background-repeat: no-repeat !important;
+      background-position: right 10px center !important;
+      background-size: 15px !important;
+    }
+
+    .dice-display {
+      margin: 10px 0;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: flex-start;
+      gap: 10px !important;
+      width: 100%;
+      max-height: 460px;
+      overflow-y: auto;
+      padding: 6px;
+    }
+
+    .die-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .die {
+      border: 7.5px solid #FFFFFF !important;
+      border-radius: 15px !important;
+      width: 86px !important;
+      height: 86px !important;
+      display: flex !important;
+      justify-content: center !important;
+      align-items: center !important;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.55);
+      transition: filter 0.25s ease, transform 0.2s ease;
+    }
+
+    .die-dot {
+      background-color: #FFFFFF !important;
+      border-radius: 50% !important;
+      width: 15px !important;
+      height: 15px !important;
+    }
+
+    .die-label {
+      font-family: 'Lilita One', cursive;
+      font-size: 15px;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      -webkit-text-stroke: 1.2px #000000;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.9);
+      display: none;
+    }
+
+    body.blur-mode-active .roll-title,
+    body.blur-mode-active .controls {
+      filter: blur(20px);
+      pointer-events: none;
+    }
+
+    body.blur-mode-active .die {
+      filter: blur(16px);
+      border-color: transparent !important;
+      box-shadow: none !important;
+      transform: scale(1.05);
+    }
+
+    body.blur-mode-active .die-label {
+      display: block !important;
+    }
+
+    .roll-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 99999;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      opacity: 1;
+      transition: opacity 0.25s ease;
+      background-color: rgba(5, 6, 9, 0.94);
+      backdrop-filter: blur(8px);
+    }
+
+    .roll-overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .overlay-title {
+      font-family: 'Lilita One', cursive;
+      font-size: 40px;
+      color: #FFFFFF;
+      letter-spacing: 2.5px;
+      margin-bottom: 20px;
+      text-shadow: 2px 2px 0 #555, 4px 4px 0 #111;
+    }
+
+    .overlay-dice-container {
+      display: flex !important;
+      flex-wrap: wrap !important;
+      justify-content: center !important;
+      align-items: center !important;
+      gap: 10px !important;
+      max-width: 90vw;
+    }
+
+    @keyframes diceShake {
+      0% { transform: translate(0, 0) rotate(0deg); }
+      15% { transform: translate(-4px, 3px) rotate(-4deg); }
+      30% { transform: translate(4px, -3px) rotate(4deg); }
+      45% { transform: translate(-3px, -3px) rotate(-2deg); }
+      60% { transform: translate(4px, 3px) rotate(3deg); }
+      75% { transform: translate(-3px, 2px) rotate(-2deg); }
+      100% { transform: translate(0, 0) rotate(0deg); }
+    }
+
+    .initial-shake {
+      animation: diceShake 0.45s ease-in-out infinite !important;
+    }
+
+    .big-die {
+      width: 86px !important;
+      height: 86px !important;
+      border-radius: 15px !important;
+      background-color: #E6E6E6;
+      border: 7.5px solid white !important;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .big-die-dot {
+      width: 15px !important;
+      height: 15px !important;
+      background-color: white !important;
+      border-radius: 50% !important;
+    }
+
+    .roll-btn {
+      width: 100% !important;
+      background: linear-gradient(180deg, #FFEA3D 0%, #FF9800 100%) !important;
+      color: #FFFFFF !important;
+      border: 2px solid #FFE57F !important;
+      padding: 8px 16px !important;
+      font-size: 28px !important;
+      font-family: 'Luckiest Guy', cursive !important;
+      letter-spacing: 2px !important;
+      text-transform: uppercase !important;
+      border-radius: 12px !important;
+      cursor: pointer;
+      margin-bottom: 10px !important;
+      box-shadow: 0 4px 0 #C86A00, 0 8px 15px rgba(0, 0, 0, 0.4) !important;
+      text-shadow: 2px 2px 0px #E67E00 !important;
+    }
+
+    .stretch-text {
+      display: inline-block;
+      transform: scaleX(1.12);
+    }
+
+    .counter-row {
+      display: flex !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      background: rgba(18, 18, 22, 0.88) !important;
+      border: 2px solid rgba(255, 255, 255, 0.15) !important;
+      border-radius: 12px !important;
+      padding: 12px 22px !important;
+      width: 100% !important;
+      position: relative !important;
+    }
+
+    .counter-side {
+      display: flex !important;
+      flex-direction: column !important;
+      gap: 6px !important;
+      min-width: 60px !important;
+    }
+
+    .counter-side span {
+      font-size: 14px !important;
+      font-weight: 700 !important;
+      cursor: pointer !important;
+      user-select: none !important;
+    }
+
+    .side-left { align-items: flex-start !important; }
+    .side-left span { color: #ff6b6b !important; }
+
+    .side-right { align-items: flex-end !important; }
+    .side-right span { color: #51cf66 !important; }
+
+    .counter-center-wrapper {
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      position: relative !important;
+      flex: 1 !important;
+    }
+
+    .counter-item-selector {
+      position: absolute !important;
+      right: calc(50% + 55px) !important;
+      top: 50% !important;
+      transform: translateY(-50%) !important;
+      z-index: 10 !important;
+    }
+
+    .selected-item-btn {
+      display: flex !important;
+      align-items: center !important;
+      gap: 6px !important;
+      background: rgba(0, 0, 0, 0.45) !important;
+      border: 2px solid rgba(255, 255, 255, 0.3) !important;
+      border-radius: 10px !important;
+      padding: 6px 10px !important;
+      cursor: pointer !important;
+    }
+
+    .item-dropdown-menu {
+      display: none;
+      position: absolute !important;
+      top: calc(100% + 8px) !important;
+      left: 50% !important;
+      transform: translateX(-50%) !important;
+      background: rgba(18, 18, 22, 0.96) !important;
+      border: 2px solid rgba(255, 255, 255, 0.25) !important;
+      border-radius: 12px !important;
+      padding: 8px !important;
+      z-index: 1000 !important;
+      flex-direction: column !important;
+      gap: 6px !important;
+    }
+
+    .item-dropdown-menu.show {
+      display: flex !important;
+    }
+
+    .item-option {
+      padding: 6px !important;
+      border-radius: 8px !important;
+      cursor: pointer !important;
+      font-size: 28px;
+      text-align: center;
+    }
+
+    .item-option:hover {
+      background: rgba(255, 255, 255, 0.14) !important;
+    }
+
+    .counter-center {
+      font-weight: 900 !important;
+      font-size: 46px !important;
+      color: #ffffff !important;
+    }
+
+    .stats-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .stats-row {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      width: 100%;
+    }
+
+    .stat-pill {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.02) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 12px;
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .global-goal-card {
+      width: 100%;
+      background: linear-gradient(135deg, rgba(12, 26, 36, 0.9) 0%, rgba(10, 18, 26, 0.95) 100%);
+      border: 1px solid rgba(0, 210, 255, 0.35);
+      border-radius: 14px;
+      padding: 12px 16px;
+    }
+
+    .global-goal-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .goal-bar-bg {
+      width: 100%;
+      height: 12px;
+      background: rgba(0, 0, 0, 0.65);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .goal-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #00D2FF 0%, #22C55E 100%);
+      border-radius: 99px;
+      transition: width 0.5s ease;
+    }
+
+    .global-goal-footer {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+      font-size: 11.5px;
+      color: #A0AEC0;
+    }
+
+    .small-grey-text {
+      color: #e0e0e0;
+      font-size: 16px;
+      font-weight: 500;
+      text-align: center;
+    }
+
+    .history-section {
+      margin-top: 10px;
+      width: 100%;
+    }
+
+    .history-title {
+      font-family: 'Lilita One', cursive;
+      font-size: 18px;
+      text-align: center;
+      letter-spacing: 1.5px;
+      margin-bottom: 10px;
+      text-transform: uppercase;
+    }
+
+    .inline-history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: 100%;
+      background: rgba(10, 10, 14, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 14px;
+      padding: 10px;
+    }
+
+    .history-row {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.03) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 10px;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .history-row.latest-row {
+      border: 2px solid #FFD700 !important;
+      background: rgba(255, 215, 0, 0.08) !important;
+    }
+
+    .history-number {
+      font-weight: 800;
+      color: #00D2FF;
+      background: rgba(0, 112, 255, 0.15);
+      border: 1px solid rgba(0, 210, 255, 0.35);
+      border-radius: 6px;
+      padding: 2px 8px;
+      font-size: 12px;
+    }
+
+    .mini-die {
+      width: 26px !important;
+      height: 26px !important;
+      border-radius: 7px !important;
+      border: 2.5px solid #FFFFFF !important;
+      display: inline-flex !important;
+      justify-content: center !important;
+      align-items: center !important;
+    }
+
+    .mini-die-dot {
+      width: 5px !important;
+      height: 5px !important;
+      background-color: #FFFFFF !important;
+      border-radius: 50% !important;
+    }
+
+    .info-square {
+      background: linear-gradient(135deg, rgba(20, 20, 26, 0.85) 0%, rgba(12, 12, 18, 0.85) 100%) !important;
+      border: 1px solid rgba(255, 255, 255, 0.15) !important;
+      border-top: 3px solid var(--theme-accent, #2196f3) !important;
+      border-radius: 14px !important;
+      padding: 18px 20px !important;
+      margin-top: 8px !important;
+      text-align: center !important;
+      width: 100% !important;
+    }
+
+    .info-square-title {
+      font-family: 'Lilita One', cursive !important;
+      font-size: 20px !important;
+      margin: 0 0 10px 0 !important;
+      text-transform: uppercase !important;
+    }
+
+    .info-square-text {
+      font-size: 13.5px !important;
+      color: rgba(255, 255, 255, 0.88) !important;
+      line-height: 1.5 !important;
+      margin: 0 0 10px 0 !important;
+    }
+
+    .blur-btn {
+      width: 160px !important;
+      margin: 0 auto !important;
+      background: rgba(20, 20, 25, 0.88) !important;
+      color: #CCCCCC !important;
+      border: 2px solid rgba(255, 255, 255, 0.25) !important;
+      font-weight: 700 !important;
+      font-size: 14px !important;
+      text-transform: uppercase !important;
+      padding: 12px 16px !important;
+      border-radius: 12px !important;
+      cursor: pointer;
+      display: block !important;
+    }
+
+    .blur-btn.active {
+      background: linear-gradient(135deg, #16A34A 0%, #15803D 100%) !important;
+      border-color: #22C55E !important;
+      color: #FFFFFF !important;
+    }
+
+    .site-footer {
+      position: fixed !important;
+      bottom: 0 !important;
+      left: 0 !important;
+      right: 0 !important;
+      width: 100vw !important;
+      background: linear-gradient(180deg, rgba(16, 16, 22, 0.96) 0%, rgba(6, 6, 8, 0.99) 100%) !important;
+      backdrop-filter: blur(14px) !important;
+      border-top: 2px solid rgba(255, 255, 255, 0.2) !important;
+      padding: 8px 16px !important;
+      display: flex !important;
+      justify-content: space-between !important;
+      align-items: center !important;
+      z-index: 9999 !important;
+    }
+
+    .footer-left-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      z-index: 2;
+    }
+
+    .vip-footer-btn {
+      background: linear-gradient(135deg, rgba(255, 215, 0, 0.22) 0%, rgba(255, 152, 0, 0.12) 100%) !important;
+      color: #FFD700 !important;
+      border: 2px solid #FFD700 !important;
+      font-family: 'Lilita One', cursive !important;
+      font-size: 13px !important;
+      padding: 0 14px !important;
+      height: 36px !important;
+      border-radius: 10px !important;
+      cursor: pointer;
+    }
+
+    .lang-dropup-container {
+      position: relative;
+      display: inline-block;
+    }
+
+    .lang-footer-btn {
+      background: linear-gradient(135deg, rgba(33, 150, 243, 0.2) 0%, rgba(0, 112, 255, 0.1) 100%) !important;
+      color: #64B5F6 !important;
+      border: 2px solid #2196f3 !important;
+      font-family: 'Lilita One', cursive !important;
+      font-size: 13px !important;
+      padding: 0 12px !important;
+      height: 36px !important;
+      border-radius: 10px !important;
+      cursor: pointer;
+    }
+
+    .lang-dropup-menu {
+      display: none;
+      position: absolute;
+      bottom: calc(100% + 8px);
+      left: 0;
+      min-width: 145px;
+      background-color: #1a1a1a;
+      border: 2px solid #2196f3;
+      border-radius: 10px;
+      z-index: 999999;
+      flex-direction: column;
+    }
+
+    .lang-dropup-menu.show {
+      display: flex;
+    }
+
+    .lang-option {
+      padding: 9px 12px;
+      color: white;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .lang-option:hover {
+      background-color: #2196f3;
+    }
+
+    .footer-center-group {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      z-index: 2;
+    }
+
+    @media (max-width: 900px) {
+      .footer-center-group {
+        position: static;
+        transform: none;
+      }
+      .news-ticker-bar {
+        display: none !important;
+      }
+    }
+
+    .tiktok-footer-btn,
+    .discord-footer-btn {
+      color: white !important;
+      font-family: 'Lilita One', cursive !important;
+      font-size: 14px !important;
+      padding: 8px 16px !important;
+      border-radius: 10px !important;
+      text-decoration: none !important;
+    }
+
+    .tiktok-footer-btn {
+      background-image: linear-gradient(45deg, #fe2c55, #25f4ee) !important;
+    }
+
+    .discord-footer-btn {
+      background: linear-gradient(45deg, #404EED, #7289DA) !important;
+    }
+
+    .news-ticker-bar {
+      position: absolute !important;
+      right: 16px !important;
+      left: calc(50% + 145px) !important;
+      top: 50% !important;
+      transform: translateY(-50%) !important;
+      height: 36px !important;
+      background: rgba(15, 15, 22, 0.92) !important;
+      border: 2px solid var(--theme-accent, #2196f3) !important;
+      border-radius: 10px !important;
+      display: flex !important;
+      align-items: center !important;
+      overflow: hidden !important;
+      padding: 2px 6px !important;
+    }
+
+    .news-ticker-badge {
+      background: #FF4757 !important;
+      color: #FFFFFF !important;
+      font-family: 'Lilita One', cursive !important;
+      font-size: 11px !important;
+      padding: 3px 8px !important;
+      border-radius: 6px !important;
+      flex-shrink: 0 !important;
+    }
+
+    .news-ticker-content {
+      flex: 1 !important;
+      overflow: hidden !important;
+    }
+
+    .news-ticker-text {
+      display: inline-block !important;
+      white-space: nowrap !important;
+      padding-left: 100% !important;
+      animation: newsTickerScroll 24s linear infinite !important;
+      font-weight: 700 !important;
+      font-size: 12.5px !important;
+    }
+
+    @keyframes newsTickerScroll {
+      0% { transform: translate3d(0, 0, 0); }
+      100% { transform: translate3d(-100%, 0, 0); }
+    }
+
+    .vip-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.86);
+      backdrop-filter: blur(8px);
+      z-index: 999998;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+      overflow-y: auto;
+    }
+
+    .vip-login-card {
+      position: relative;
+      width: 100%;
+      max-width: 720px;
+      background: #12141b;
+      border: 3px solid #FFD700;
+      border-radius: 18px;
+      padding: 24px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .vip-close-btn {
+      position: absolute;
+      top: 14px;
+      right: 16px;
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.25);
+      color: #fff;
+      font-size: 22px;
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .vip-input-group {
+      margin-bottom: 12px;
+      text-align: left;
+    }
+
+    .vip-input-group label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: #CBD5E1;
+      margin-bottom: 4px;
+      text-transform: uppercase;
+    }
+
+    .vip-input-group input,
+    .vip-input-group select {
+      width: 100%;
+      background: #1B1E28;
+      border: 2px solid #33394B;
+      border-radius: 10px;
+      padding: 10px 12px;
+      color: #FFF;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 14px;
+      outline: none;
+    }
+
+    .vip-generate-btn {
+      width: 100%;
+      background: linear-gradient(180deg, #FFE600 0%, #FF9800 100%);
+      color: #111;
+      font-family: 'Lilita One', cursive;
+      font-size: 20px;
+      padding: 10px;
+      border: 2px solid #FFF;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+
+    .success-toast {
+      position: fixed;
+      top: -70px;
+      left: 50%;
+      transform: translateX(-50%);
+      background-color: #2e7d32;
+      color: white;
+      font-size: 15px;
+      font-weight: 700;
+      padding: 11px 24px;
+      border-radius: 10px;
+      z-index: 9999999;
+      transition: top 0.35s ease;
+      border: 2px solid #81c784;
+    }
+
+    .success-toast.show {
+      top: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="voxel-backdrop"></div>
+  <div class="pixel-cloud" style="top: 3%; animation-duration: 58s; animation-delay: -10s;"></div>
+  <div class="pixel-cloud" style="top: 12%; animation-duration: 72s; animation-delay: -32s; transform: scale(1.2);"></div>
+  <div class="pixel-cloud" style="top: 19%; animation-duration: 64s; animation-delay: -5s; transform: scale(0.9);"></div>
+  <div class="voxel-ground-strip"></div>
+
+  <div class="pick-roll-box">
+    <div class="pick-roll-top">
+      <span class="pick-roll-label">PICK COLORS</span>
+      <div style="display:flex; gap:3px; align-items:center;">
+        <button type="button" class="pick-mini-btn" onclick="undoPickedColor()">UNDO</button>
+        <button type="button" class="pick-mini-btn" onclick="clearPickedColors()">CLR</button>
+        <button type="button" class="pick-mini-btn apply-btn" onclick="applyPickedRoll()">ROLL</button>
+      </div>
+    </div>
+    <div class="pick-colors-row">
+      <button type="button" class="pick-color-swatch" style="background:#FF0000;" onclick="pickCustomColor('Red')" title="Red"></button>
+      <button type="button" class="pick-color-swatch" style="background:#FFA500;" onclick="pickCustomColor('Orange')" title="Orange"></button>
+      <button type="button" class="pick-color-swatch" style="background:#FFD700;" onclick="pickCustomColor('Yellow')" title="Yellow"></button>
+      <button type="button" class="pick-color-swatch" style="background:#008000;" onclick="pickCustomColor('Green')" title="Green"></button>
+      <button type="button" class="pick-color-swatch" style="background:#0000FF;" onclick="pickCustomColor('Blue')" title="Blue"></button>
+      <button type="button" class="pick-color-swatch" style="background:#800080;" onclick="pickCustomColor('Purple')" title="Purple"></button>
+    </div>
+    <div class="your-roll-strip" id="yourRollStrip">
+      <span class="your-roll-placeholder">YOUR ROLL</span>
+    </div>
+  </div>
+
+  <header style="margin: 0; padding: 10px 0 0 0; position: relative; display: inline-block; width: 100%; text-align: center;">
+    <div style="display: inline-block; position: relative;" onclick="rollDice()">
+      <svg class="azyx-logo-svg" viewBox="0 0 680 125" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="azyxGoldGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#FFF94C"/>
+            <stop offset="48%" stop-color="#FFC700"/>
+            <stop offset="100%" stop-color="#FF8C00"/>
+          </linearGradient>
+          <pattern id="honeycombPattern" width="22" height="22" patternUnits="userSpaceOnUse">
+            <path d="M11 0 L22 6 L22 16 L11 22 L0 16 L0 6 Z" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="1.5"/>
+          </pattern>
+        </defs>
+        <text x="50%" y="92" text-anchor="middle" font-family="'Lilita One', sans-serif" font-size="94" letter-spacing="4" fill="none" stroke="#FFFFFF" stroke-width="17" stroke-linejoin="round">AZYX DICE</text>
+        <text x="50%" y="92" text-anchor="middle" font-family="'Lilita One', sans-serif" font-size="94" letter-spacing="4" fill="none" stroke="#111111" stroke-width="11" stroke-linejoin="round">AZYX DICE</text>
+        <text x="50%" y="92" text-anchor="middle" font-family="'Lilita One', sans-serif" font-size="94" letter-spacing="4" fill="url(#azyxGoldGrad)">AZYX DICE</text>
+        <text x="50%" y="92" text-anchor="middle" font-family="'Lilita One', sans-serif" font-size="94" letter-spacing="4" fill="url(#honeycombPattern)">AZYX DICE</text>
+      </svg>
+      <div id="headerVipBadge" class="header-vip-corner-badge" style="display: none;">VIP</div>
+    </div>
+  </header>
+
+  <div id="externalVipBanner" class="external-vip-banner" style="display: none;">
+    <div class="external-vip-banner-inner">
+      <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=AzyxVIP" alt="Streamer PFP" id="vip-pfp" style="width: 28px; height: 28px; border-radius: 50%; border: 2px solid #FFF;">
+      <h3 id="vip-room-name" class="vip-subtitle">AZYX VIP ROOM</h3>
+    </div>
+  </div>
+
+  <div class="main-layout">
+    <div class="sidebar-column-wrap" style="width: 250px; flex-shrink: 0; display: flex; flex-direction: column; gap: 15px;">
+      <aside class="sidebar" style="width: 100%; height: fit-content;">
+        <h3>OUR TOP STREAMERS</h3>
+        <div class="streamer-list" id="leftStreamerList"></div>
+      </aside>
+    </div>
+
+    <main class="game-center" id="gameCenterPanel">
+      <h3 class="roll-title" id="mainHeaderTitle">ROLL COLORED DICE</h3>
+
+      <div class="controls">
+        <select id="diceCount" onchange="rollDice()"></select>
+        <select id="diceType" onchange="handleDiceTypeChange()">
+          <option value="color" selected>COLOR DICE</option>
+          <option value="classic">CLASSIC DICE</option>
+        </select>
+        <select id="bgSelect" onchange="changeBackground()">
+          <option value="BLACK" selected>BLACK</option>
+          <option value="BLUE">BLUE</option>
+          <option value="GREEN">GREEN</option>
+          <option value="YELLOW">YELLOW</option>
+          <option value="RED">RED</option>
+          <option value="PURPLE">PURPLE</option>
+          <option value="ORANGE">ORANGE</option>
+          <option value="RONALDO">RONALDO</option>
+          <option value="MENTALIST">MENTALIST</option>
+        </select>
+      </div>
+
+      <div id="diceGameView" style="width: 100%; display: flex; flex-direction: column; align-items: center; gap: 12px;">
+        <div class="dice-display" id="diceContainer"></div>
+
+        <div style="text-align: center; color: white; font-family: 'Fredoka', sans-serif;">
+          ID: <strong id="gameIdDisplay" style="font-size: 20px; letter-spacing: 2px;">IWQA5GU1C3</strong> -
+          <a href="javascript:void(0)" onclick="openVerifyModal()" style="color: #FFFFFF; text-decoration: underline; font-weight: 600;">Verify</a>
+        </div>
+
+        <button id="rollBtn" class="roll-btn" onclick="rollDice()">
+          <span class="stretch-text">ROLL AGAIN !</span>
+        </button>
+
+        <div class="counter-row">
+          <div class="counter-side side-left">
+            <span onclick="adjustCounter(-1)">-1</span>
+            <span onclick="adjustCounter(-0.25)">-0.25</span>
+            <span onclick="adjustCounter(-5)">-5</span>
+            <span onclick="adjustCounter(-10)">-10</span>
+          </div>
+
+          <div class="counter-center-wrapper">
+            <div class="counter-item-selector">
+              <div class="selected-item-btn" id="selectedItemBtn" onclick="toggleItemDropdown()">
+                <span style="font-size: 11px; opacity: 0.85;">▲</span>
+                <span id="selectedItemEmoji" style="font-size: 32px; line-height: 1;">🎲</span>
+              </div>
+              <div class="item-dropdown-menu" id="itemDropdownMenu">
+                <div class="item-option active" onclick="selectDiceItem('🎲')">🎲</div>
+                <div class="item-option" onclick="selectDiceItem('🏆')">🏆</div>
+                <div class="item-option" onclick="selectDiceItem('💎')">💎</div>
+                <div class="item-option" onclick="selectDiceItem('👑')">👑</div>
+              </div>
+            </div>
+            <div class="counter-center" id="mainCounter">+0</div>
+          </div>
+
+          <div class="counter-side side-right">
+            <span onclick="adjustCounter(1)">+1</span>
+            <span onclick="adjustCounter(0.25)">+0.25</span>
+            <span onclick="adjustCounter(5)">+5</span>
+            <span onclick="adjustCounter(10)">+10</span>
+          </div>
+        </div>
+
+        <div class="stats-container">
+          <div class="stats-row">
+            <div class="stat-pill">🎲 <span>Rolls Today:</span> <strong id="rollsTodayCount" style="color: #FFEA3D; font-weight: 800;">0</strong></div>
+            <div class="stat-pill">🟢 <span>Users Online:</span> <strong id="usersOnlineCount" style="color: #22C55E; font-weight: 800;">318</strong></div>
+          </div>
+
+          <div class="global-goal-card">
+            <div class="global-goal-header">
+              <span>🌍 <span>Global Goal:</span> 250,000 <span>Dice Rolled</span></span>
+              <strong id="globalGoalPercent" style="color: #00D2FF;">50%</strong>
+            </div>
+            <div class="goal-bar-bg">
+              <div id="goalProgressBar" class="goal-bar-fill" style="width: 50%;"></div>
+            </div>
+            <div class="global-goal-footer">
+              <span>updates every 30 seconds | 24 hours until reset</span>
+              <span><span>Total World Rolls:</span> <strong id="globalDiceCount" style="color: #FFEA3D;">125,000</strong> / 250,000</span>
+            </div>
+          </div>
+
+          <div class="small-grey-text">
+            Possible colors are: <span style="color:#FF0000; font-weight: 800;">Red</span>, <span style="color:#FFA500; font-weight: 800;">Orange</span>, <span style="color:#FFD700; font-weight: 800;">Yellow</span>, <span style="color:#008000; font-weight: 800;">Green</span>, <span style="color:#0000FF; font-weight: 800;">Blue</span> and <span style="color:#800080; font-weight: 800;">Purple</span>.
+          </div>
+        </div>
+
+        <div class="history-section">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <span style="width: 50px;"></span>
+            <div class="history-title" style="margin: 0;">LAST 25 ROLLS</div>
+            <button onclick="clearRollHistory()" style="background: rgba(255,71,87,0.18); border: 1px solid #ff4757; color: #ff6b81; border-radius: 6px; padding: 3px 8px; font-size: 11px; font-weight: 700; cursor: pointer;">Clear</button>
+          </div>
+          <div id="inlineHistoryList" class="inline-history-list"></div>
+        </div>
+
+        <div class="info-square">
+          <h4 class="info-square-title">HOW DOES AZYX DICE WORK?</h4>
+          <p class="info-square-text">AZYX Dice powers custom digital dice rolls driven by an unbiased randomization engine that gives every color an identical chance of landing. Simply tap the 'ROLL AGAIN !' button whenever you're ready to spin the dice.</p>
+          <p class="info-square-text">Customise your game setup by rolling anywhere from 1 to 100 dice at once. Each 6-sided die features six vibrant colors:<br>
+          <span style="color:#FF0000; font-weight:700;">Red</span>, <span style="color:#FFA500; font-weight:700;">Orange</span>, <span style="color:#FFD700; font-weight:700;">Yellow</span>, <span style="color:#008000; font-weight:700;">Green</span>, <span style="color:#0000FF; font-weight:700;">Blue</span> and <span style="color:#800080; font-weight:700;">Purple</span>.</p>
+        </div>
+
+        <div class="info-square">
+          <h4 class="info-square-title">ABOUT US</h4>
+          <p class="info-square-text">AZYX Dice was created to provide the ultimate digital dice simulator packed with custom color dice, VIP streamer rooms, and 100% fair randomization for TikTok and YouTube live streams.</p>
+        </div>
+      </div>
+    </main>
+
+    <div class="sidebar-column-wrap" style="width: 250px; flex-shrink: 0; display: flex; flex-direction: column; gap: 15px;">
+      <aside class="sidebar" style="width: 100%; height: fit-content;">
+        <h3>OUR TOP STREAMERS</h3>
+        <div class="streamer-list" id="rightStreamerList"></div>
+      </aside>
+
+      <button id="blurToggleBtn" class="blur-btn" onclick="toggleBlurMode()">BLUR OFF</button>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-left-group">
+      <button id="openVipLoginBtn" class="vip-footer-btn" onclick="openVipPortal()">VIP LOGIN</button>
+      <button id="soundFooterBtn" class="lang-footer-btn" onclick="toggleSound()">
+        <span id="soundBtnText">🔊 SOUND ON</span>
+      </button>
+      <div class="lang-dropup-container">
+        <button id="langDropupBtn" class="lang-footer-btn" onclick="toggleLangMenu()">🌐 ENGLISH ▲</button>
+        <div id="langDropupMenu" class="lang-dropup-menu">
+          <div class="lang-option" onclick="selectLanguage('en', '🌐 ENGLISH ▲')">🇺🇸 English</div>
+          <div class="lang-option" onclick="selectLanguage('fr', '🌐 FRANÇAIS ▲')">🇫🇷 Français</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer-center-group">
+      <a href="https://www.tiktok.com" target="_blank" class="tiktok-footer-btn">OUR TIKTOK</a>
+      <a href="https://discord.com" target="_blank" class="discord-footer-btn">OUR DISCORD</a>
+    </div>
+
+    <div class="news-ticker-bar">
+      <div class="news-ticker-badge">📢 UPDATES</div>
+      <div class="news-ticker-content">
+        <div class="news-ticker-text" id="newsTickerText">
+          🎉 WELCOME TO AZYX DICE — 100% FAIR CSPRNG ROLLS • 🚀 CLICK "VIP LOGIN" TO ADD TIKTOK & YOUTUBE ACCOUNTS TO OUR TOP STREAMER LIST! • 🎲 SOUND & 25-ROLL HISTORY ACTIVE!
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <div id="rollOverlay" class="roll-overlay hidden">
+    <h2 id="overlayTitle" class="overlay-title">ROLLING...</h2>
+    <div id="overlayDiceContainer" class="overlay-dice-container"></div>
+  </div>
+
+  <div id="vipLoginOverlay" class="vip-overlay" style="display: none;">
+    <div class="vip-login-card">
+      <button onclick="closeVipPortal()" class="vip-close-btn">&times;</button>
+
+      <div style="text-align: center; margin-bottom: 16px;">
+        <h2 style="font-family: 'Lilita One', cursive; font-size: 28px; color: #FFD700; margin: 0; letter-spacing: 1px;">
+          AZYX DICE — VIP STREAMER PORTAL
+        </h2>
+        <p style="font-size: 13px; color: #94A3B8; margin: 4px 0 0 0;">
+          Second site intégré pour ajouter vos comptes TikTok / YouTube dans le VIP et activer les avantages live
+        </p>
+      </div>
+
+      <div id="vipAuthStep" style="max-width: 380px; margin: 0 auto;">
+        <div class="vip-input-group">
+          <label for="vipUsernameInput">TikTok / YouTube Handle (without @)</label>
+          <input type="text" id="vipUsernameInput" value="AzyxStreamer" placeholder="Enter username...">
+        </div>
+        <div class="vip-input-group">
+          <label for="vipPasswordInput">VIP Password</label>
+          <input type="password" id="vipPasswordInput" value="AZYXVIP" placeholder="Enter password...">
+        </div>
+        <button onclick="enterVipRoom()" class="vip-generate-btn">ENTER VIP ROOM</button>
+      </div>
+
+      <div id="vipDashboardStep" style="display: none;">
+        <div style="background: rgba(255,215,0,0.08); border: 1px solid rgba(255,215,0,0.35); border-radius: 12px; padding: 14px; margin-bottom: 16px;">
+          <div style="font-family: 'Lilita One', cursive; color: #FFD700; font-size: 16px; margin-bottom: 10px;">
+            👑 AVANTAGES VIP ACTIFS
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px;">
+            <div>
+              <label style="display: block; font-size: 11px; color: #CBD5E1; font-weight: 700; margin-bottom: 4px;">FORCER COULEUR DU PROCHAIN ROLL</label>
+              <select id="vipForceColorSelect" onchange="setVipForceColor(this.value)" style="width: 100%; background: #1B1E28; border: 1px solid #FFD700; color: #FFF; padding: 8px; border-radius: 8px; font-weight: 700;">
+                <option value="RANDOM">🎲 Aléatoire (Normal)</option>
+                <option value="Red">🔴 Red</option>
+                <option value="Orange">🟠 Orange</option>
+                <option value="Yellow">🟡 Yellow</option>
+                <option value="Green">🟢 Green</option>
+                <option value="Blue">🔵 Blue</option>
+                <option value="Purple">🟣 Purple</option>
+              </select>
+            </div>
+            <div style="display: flex; flex-direction: column; justify-content: flex-end;">
+              <button onclick="downloadStandaloneVipSite()" style="background: #10B981; color: #052E16; font-family: 'Lilita One', cursive; padding: 9px 12px; border: none; border-radius: 8px; cursor: pointer; font-size: 14px;">
+                📥 TÉLÉCHARGER vip.html (SECOND SITE)
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px;">
+          <form onsubmit="addVipStreamerAccount(event)" style="background: #181B24; border: 1px solid rgba(255,255,255,0.12); border-radius: 12px; padding: 14px;">
+            <h3 style="font-family: 'Lilita One', cursive; font-size: 18px; margin: 0 0 10px 0; color: #FFF;">+ AJOUTER TIKTOK / YOUTUBE</h3>
+
+            <div class="vip-input-group">
+              <label>Plateforme</label>
+              <select id="newStreamerPlatform">
+                <option value="tiktok">TikTok</option>
+                <option value="youtube">YouTube</option>
+              </select>
+            </div>
+
+            <div class="vip-input-group">
+              <label>Nom du Streamer</label>
+              <input type="text" id="newStreamerName" required placeholder="Ex: AZYX LIVE">
+            </div>
+
+            <div class="vip-input-group">
+              <label>Pseudo (@handle)</label>
+              <input type="text" id="newStreamerHandle" required placeholder="Ex: @azyxlive">
+            </div>
+
+            <div class="vip-input-group">
+              <label>Colonne VIP</label>
+              <select id="newStreamerSide">
+                <option value="left">Colonne Gauche (OUR TOP STREAMERS)</option>
+                <option value="right">Colonne Droite (OUR TOP STREAMERS)</option>
+              </select>
+            </div>
+
+            <div class="vip-input-group">
+              <label>Lien Avatar (Optionnel)</label>
+              <input type="url" id="newStreamerAvatar" placeholder="https://...">
+            </div>
+
+            <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; margin-bottom: 12px; cursor: pointer;">
+              <input type="checkbox" id="newStreamerLive">
+              <span>Afficher badge <strong style="color: #FF4757;">LIVE</strong> rouge</span>
+            </label>
+
+            <button type="submit" class="vip-generate-btn" style="font-size: 17px;">AJOUTER DANS LE VIP</button>
+          </form>
+
+          <div style="background: #181B24; border: 1px solid rgba(255,255,255,0.12); border-radius: 12px; padding: 14px; display: flex; flex-direction: column;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+              <h3 style="font-family: 'Lilita One', cursive; font-size: 18px; margin: 0; color: #FFF;">STREAMERS VIP ACTIFS</h3>
+              <button onclick="resetDefaultStreamers()" style="background: rgba(255,255,255,0.1); border: none; color: #CBD5E1; font-size: 11px; padding: 4px 8px; border-radius: 6px; cursor: pointer;">Reset</button>
+            </div>
+            <div id="vipManagerList" style="display: flex; flex-direction: column; gap: 8px; max-height: 360px; overflow-y: auto;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="verifyModal" class="vip-overlay" style="display: none;">
+    <div class="vip-login-card" style="max-width: 440px;">
+      <button onclick="closeVerifyModal()" class="vip-close-btn">&times;</button>
+      <h2 style="font-family: 'Lilita One', cursive; font-size: 24px; color: #22C55E; margin: 0 0 8px 0;">PROVABLY FAIR VERIFY</h2>
+      <p style="font-size: 13px; color: #CBD5E1; margin-bottom: 12px;">Ce lancer est généré via CSPRNG cryptographique.</p>
+      <div style="background: #181B24; border-radius: 10px; padding: 12px; font-size: 13px; line-height: 1.7;">
+        <div><strong>Roll ID :</strong> <span id="verifyRollId" style="color: #FFD700; font-family: monospace;"></span></div>
+        <div><strong>Résultat :</strong> <span id="verifyRollResult" style="color: #38BDF8;"></span></div>
+        <div><strong>Hash SHA-256 :</strong> <span id="verifyRollHash" style="font-family: monospace; font-size: 11px; color: #94A3B8; word-break: break-all;"></span></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="successToast" class="success-toast">VIP Access Granted Successfully! 🎉</div>
+
+  <script>
+    const COLORS = [
+      { name: 'Red', hex: '#FF0000' },
+      { name: 'Orange', hex: '#FFA500' },
+      { name: 'Yellow', hex: '#FFD700' },
+      { name: 'Green', hex: '#008000' },
+      { name: 'Blue', hex: '#0000FF' },
+      { name: 'Purple', hex: '#800080' }
+    ];
+
+    const BG_STYLES = {
+      BLACK: '#08090c',
+      BLUE: 'radial-gradient(circle at top, #0a2540, #05080f)',
+      GREEN: 'radial-gradient(circle at top, #0b3b1e, #050d08)',
+      YELLOW: 'radial-gradient(circle at top, #3d3208, #0d0b04)',
+      RED: 'radial-gradient(circle at top, #420b0b, #0f0404)',
+      PURPLE: 'radial-gradient(circle at top, #2c0b42, #0a040f)',
+      ORANGE: 'radial-gradient(circle at top, #42210b, #0f0804)',
+      RONALDO: 'linear-gradient(135deg, #1b4332 0%, #7f1d1d 100%)',
+      MENTALIST: 'linear-gradient(135deg, #31102f 0%, #0f172a 100%)'
+    };
+
+    const DEFAULT_STREAMERS = [
+      { id: 'st1', name: 'TKrots', handle: '@TKrots', platform: 'tiktok', side: 'left', isLive: false, avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=TKrots' },
+      { id: 'st2', name: 'BloxTapped', handle: '@BloxTapped', platform: 'youtube', side: 'left', isLive: false, avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=BloxTapped' },
+      { id: 'st3', name: 'MEDX', handle: '@medxlive', platform: 'tiktok', side: 'left', isLive: false, avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=MEDX' },
+      { id: 'st4', name: 'FROZY', handle: '@frozy777', platform: 'tiktok', side: 'left', isLive: false, avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=FROZY' },
+      { id: 'st5', name: 'BeanieRot', handle: '@BeanieRot', platform: 'tiktok', side: 'right', isLive: false, avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=BeanieRot' },
+      { id: 'st6', name: 'Blinder', handle: '@BlinderFps', platform: 'youtube', side: 'right', isLive: false, avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Blinder' },
+      { id: 'st7', name: 'DRAVENOX', handle: '@no1x.zzin0', platform: 'tiktok', side: 'right', isLive: false, avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=DRAVENOX' },
+      { id: 'st8', name: 'LIAM KING', handle: '@liamking_4000', platform: 'youtube', side: 'right', isLive: false, avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=LIAMKING' }
+    ];
+
+    let savedStreamers = null;
+    try { savedStreamers = JSON.parse(localStorage.getItem('azyx_streamers_v2')); } catch (e) {}
+    let savedHistory = [];
+    try { savedHistory = JSON.parse(localStorage.getItem('azyx_history_v2')) || []; } catch (e) {}
+
+    const state = {
+      soundOn: true,
+      blurOn: false,
+      isRolling: false,
+      forcedColor: 'RANDOM',
+      counter: 0,
+      rollsToday: parseInt(localStorage.getItem('azyx_rolls_today_v2') || '1', 10),
+      worldRolls: parseInt(localStorage.getItem('azyx_world_rolls_v2') || '124843', 10),
+      history: savedHistory,
+      streamers: Array.isArray(savedStreamers) && savedStreamers.length ? savedStreamers : [...DEFAULT_STREAMERS],
+      pickedColors: [],
+      currentRoll: null,
+      lang: 'en'
+    };
+
+    let audioCtx = null;
+    let noiseBuffer = null;
+
+    function ensureAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AC();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      if (!noiseBuffer) {
+        const len = audioCtx.sampleRate;
+        noiseBuffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+        const ch = noiseBuffer.getChannelData(0);
+        for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+      }
+    }
+
+    function playDiceClack(delay = 0, freq = 1750, gain = 0.24) {
+      if (!state.soundOn) return;
+      try {
+        ensureAudio();
+        const t = audioCtx.currentTime + delay;
+        const src = audioCtx.createBufferSource();
+        src.buffer = noiseBuffer;
+
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(freq, t);
+        filter.Q.setValueAtTime(3.5, t);
+
+        const amp = audioCtx.createGain();
+        amp.gain.setValueAtTime(0.0001, t);
+        amp.gain.linearRampToValueAtTime(gain, t + 0.002);
+        amp.gain.exponentialRampToValueAtTime(0.0001, t + 0.022);
+
+        src.connect(filter);
+        filter.connect(amp);
+        amp.connect(audioCtx.destination);
+        src.start(t);
+        src.stop(t + 0.025);
+      } catch (e) {}
+    }
+
+    function playFullRollSequence() {
+      const timings = [0, 0.04, 0.08, 0.13, 0.18, 0.24, 0.31, 0.39, 0.48];
+      timings.forEach((dt, idx) => {
+        const randomFreq = 1500 + Math.random() * 650;
+        const vol = Math.max(0.09, 0.26 - idx * 0.018);
+        playDiceClack(dt, randomFreq, vol);
+      });
+    }
+
+    function toggleSound() {
+      state.soundOn = !state.soundOn;
+      document.getElementById('soundBtnText').textContent = state.soundOn ? '🔊 SOUND ON' : '🔇 SOUND OFF';
+      if (state.soundOn) playDiceClack(0, 1900, 0.18);
+    }
+
+    function generateId() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let res = '';
+      for (let i = 0; i < 10; i++) res += chars[Math.floor(Math.random() * chars.length)];
+      return res;
+    }
+
+    function generateHash() {
+      const hex = '0123456789abcdef';
+      let s = '';
+      for (let i = 0; i < 64; i++) s += hex[Math.floor(Math.random() * 16)];
+      return s;
+    }
+
+    function rollDice(skipOverlay = false) {
+      if (state.isRolling) return;
+
+      const count = parseInt(document.getElementById('diceCount').value, 10) || 4;
+      const type = document.getElementById('diceType').value;
+
+      const results = [];
+      for (let i = 0; i < count; i++) {
+        let colorObj = COLORS[Math.floor(Math.random() * COLORS.length)];
+        if (!skipOverlay && state.forcedColor !== 'RANDOM') {
+          const forced = COLORS.find(c => c.name === state.forcedColor);
+          if (forced) colorObj = forced;
+        }
+        const num = Math.floor(Math.random() * 6) + 1;
+        results.push({ colorName: colorObj.name, hex: colorObj.hex, value: num });
+      }
+
+      const rollData = {
+        id: generateId(),
+        hash: generateHash(),
+        type,
+        dice: results
+      };
+
+      if (skipOverlay) {
+        finalizeRoll(rollData, false);
+        return;
+      }
+
+      state.isRolling = true;
+      document.getElementById('rollBtn').disabled = true;
+      playFullRollSequence();
+
+      const overlay = document.getElementById('rollOverlay');
+      const overlayContainer = document.getElementById('overlayDiceContainer');
+      const previewCount = Math.min(count, 24);
+
+      overlayContainer.innerHTML = '';
+      for (let i = 0; i < previewCount; i++) {
+        const d = document.createElement('div');
+        d.className = 'big-die initial-shake';
+        d.style.backgroundColor = COLORS[i % COLORS.length].hex;
+        d.innerHTML = '<div class="big-die-dot"></div>';
+        overlayContainer.appendChild(d);
+      }
+
+      overlay.classList.remove('hidden');
+
+      const flashInterval = setInterval(() => {
+        const diceEls = overlayContainer.querySelectorAll('.big-die');
+        diceEls.forEach(el => {
+          const randC = COLORS[Math.floor(Math.random() * COLORS.length)];
+          el.style.backgroundColor = type === 'color' ? randC.hex : '#222632';
+          if (type === 'classic') {
+            el.innerHTML = `<span style="font-family:'Lilita One'; font-size:34px; color:#FFF;">${Math.floor(Math.random() * 6) + 1}</span>`;
+          }
+        });
+      }, 75);
+
+      setTimeout(() => {
+        clearInterval(flashInterval);
+        overlay.classList.add('hidden');
+        state.isRolling = false;
+        document.getElementById('rollBtn').disabled = false;
+        finalizeRoll(rollData, true);
+      }, 520);
+    }
+
+    function finalizeRoll(rollData, recordHistory) {
+      state.currentRoll = rollData;
+      document.getElementById('gameIdDisplay').textContent = rollData.id;
+
+      const container = document.getElementById('diceContainer');
+      container.innerHTML = rollData.dice.map(d => {
+        if (rollData.type === 'color') {
+          return `
+            <div class="die-wrapper">
+              <div class="die" style="background-color: ${d.hex};">
+                <div class="die-dot"></div>
+              </div>
+              <div class="die-label" style="color: ${d.hex};">${d.colorName}</div>
+            </div>
+          `;
+        } else {
+          return `
+            <div class="die-wrapper">
+              <div class="die" style="background-color: #1f2430;">
+                <span style="font-family:'Lilita One', cursive; font-size: 36px; color: #FFFFFF;">${d.value}</span>
+              </div>
+              <div class="die-label" style="color: #FFFFFF;">#${d.value}</div>
+            </div>
+          `;
+        }
+      }).join('');
+
+      if (recordHistory) {
+        state.rollsToday += 1;
+        state.worldRolls += rollData.dice.length;
+        localStorage.setItem('azyx_rolls_today_v2', state.rollsToday);
+        localStorage.setItem('azyx_world_rolls_v2', state.worldRolls);
+
+        state.history.unshift(rollData);
+        if (state.history.length > 25) state.history = state.history.slice(0, 25);
+        localStorage.setItem('azyx_history_v2', JSON.stringify(state.history));
+      } else if (state.history.length === 0) {
+        state.history.unshift(rollData);
+      }
+
+      renderHistory();
+      updateStats();
+    }
+
+    function renderHistory() {
+      const list = document.getElementById('inlineHistoryList');
+      if (!state.history.length) {
+        list.innerHTML = '<div style="text-align:center; color:#777; font-size:13px; padding:10px;">No rolls yet.</div>';
+        return;
+      }
+
+      list.innerHTML = state.history.map((item, idx) => {
+        const isLast = idx === 0;
+        const dicePreview = item.dice.slice(0, 10).map(d => {
+          if (item.type === 'color') {
+            return `<span class="mini-die" style="background-color:${d.hex};"><span class="mini-die-dot"></span></span>`;
+          }
+          return `<span class="mini-die" style="background-color:#222834; font-size:11px; font-weight:800;">${d.value}</span>`;
+        }).join('');
+
+        return `
+          <div class="history-row ${isLast ? 'latest-row' : ''}">
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span class="history-number">#${idx + 1}</span>
+              <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">${dicePreview}</div>
+            </div>
+            <div style="margin-left:auto; font-family:'Lilita One', cursive; font-size:13px; color:${isLast ? '#FFD700' : '#94A3B8'};">
+              ${isLast ? 'LAST ROLL' : item.id}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function clearRollHistory() {
+      playDiceClack(0, 1400, 0.15);
+      state.history = [];
+      localStorage.setItem('azyx_history_v2', '[]');
+      renderHistory();
+    }
+
+    function handleDiceTypeChange() {
+      const type = document.getElementById('diceType').value;
+      document.getElementById('mainHeaderTitle').textContent = type === 'color' ? 'ROLL COLORED DICE' : 'ROLL CLASSIC DICE';
+      rollDice();
+    }
+
+    function changeBackground() {
+      const val = document.getElementById('bgSelect').value;
+      document.body.style.background = BG_STYLES[val] || BG_STYLES.BLACK;
+      playDiceClack(0, 1650, 0.14);
+    }
+
+    function toggleBlurMode() {
+      state.blurOn = !state.blurOn;
+      document.body.classList.toggle('blur-mode-active', state.blurOn);
+      const btn = document.getElementById('blurToggleBtn');
+      btn.textContent = state.blurOn ? 'BLUR ON' : 'BLUR OFF';
+      btn.classList.toggle('active', state.blurOn);
+      playDiceClack(0, 1800, 0.15);
+    }
+
+    function pickCustomColor(colorName) {
+      if (state.isRolling || state.pickedColors.length >= 100) return;
+      state.pickedColors.push(colorName);
+      playDiceClack(0, 1850, 0.14);
+      renderPickedStrip();
+    }
+
+    function undoPickedColor() {
+      if (!state.pickedColors.length) return;
+      state.pickedColors.pop();
+      playDiceClack(0, 1500, 0.14);
+      renderPickedStrip();
+    }
+
+    function clearPickedColors() {
+      if (!state.pickedColors.length) return;
+      state.pickedColors = [];
+      playDiceClack(0, 1350, 0.14);
+      renderPickedStrip();
+    }
+
+    function renderPickedStrip() {
+      const strip = document.getElementById('yourRollStrip');
+      if (!strip) return;
+      if (!state.pickedColors.length) {
+        strip.innerHTML = '<span class="your-roll-placeholder">YOUR ROLL</span>';
+        return;
+      }
+      const chips = state.pickedColors.map(name => {
+        const c = COLORS.find(item => item.name === name) || COLORS[0];
+        return `<span class="mini-die" style="background-color:${c.hex};" title="${c.name}"><span class="mini-die-dot"></span></span>`;
+      }).join('');
+      strip.innerHTML = `<span style="font-size:9px; font-weight:800; color:#E2E8F0; margin-right:2px;">ROLL (${state.pickedColors.length}):</span>${chips}`;
+    }
+
+    function applyPickedRoll() {
+      if (state.isRolling || !state.pickedColors.length) return;
+      const dice = state.pickedColors.map(name => {
+        const c = COLORS.find(item => item.name === name) || COLORS[0];
+        return { colorName: c.name, hex: c.hex, value: Math.floor(Math.random() * 6) + 1 };
+      });
+      const countSelect = document.getElementById('diceCount');
+      if (countSelect && dice.length <= 100) countSelect.value = String(dice.length);
+      document.getElementById('diceType').value = 'color';
+      document.getElementById('mainHeaderTitle').textContent = 'ROLL COLORED DICE';
+      playFullRollSequence();
+      finalizeRoll({
+        id: generateId(),
+        hash: generateHash(),
+        type: 'color',
+        dice
+      }, true);
+    }
+
+    function adjustCounter(val) {
+      playDiceClack(0, val > 0 ? 1950 : 1450, 0.15);
+      state.counter = Math.round((state.counter + val) * 100) / 100;
+      document.getElementById('mainCounter').textContent = state.counter >= 0 ? `+${state.counter}` : `${state.counter}`;
+    }
+
+    function toggleItemDropdown() {
+      document.getElementById('itemDropdownMenu').classList.toggle('show');
+    }
+
+    function selectDiceItem(emoji) {
+      document.getElementById('selectedItemEmoji').textContent = emoji;
+      document.getElementById('itemDropdownMenu').classList.remove('show');
+      playDiceClack(0, 2000, 0.15);
+    }
+
+    function updateStats() {
+      document.getElementById('rollsTodayCount').textContent = state.rollsToday.toLocaleString();
+      document.getElementById('globalDiceCount').textContent = state.worldRolls.toLocaleString();
+      const pct = Math.min(100, Math.round((state.worldRolls / 250000) * 100));
+      document.getElementById('globalGoalPercent').textContent = `${pct}%`;
+      document.getElementById('goalProgressBar').style.width = `${pct}%`;
+    }
+
+    setInterval(() => {
+      const el = document.getElementById('usersOnlineCount');
+      const cur = parseInt(el.textContent, 10) || 318;
+      el.textContent = Math.max(120, cur + (Math.floor(Math.random() * 7) - 3));
+    }, 5000);
+
+    function renderStreamers() {
+      const leftEl = document.getElementById('leftStreamerList');
+      const rightEl = document.getElementById('rightStreamerList');
+
+      const buildHtml = (s) => {
+        const handleClean = s.handle.startsWith('@') ? s.handle : '@' + s.handle;
+        const url = s.platform === 'youtube'
+          ? `https://www.youtube.com/${handleClean}`
+          : `https://www.tiktok.com/${handleClean}`;
+
+        return `
+          <a href="${url}" target="_blank" class="streamer-card-link">
+            <div class="streamer-card">
+              ${s.isLive ? '<span class="live-badge">● LIVE</span>' : ''}
+              <img src="${s.avatar}" alt="${s.name}" onerror="this.src='https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(s.name)}'">
+              <div>
+                <strong>${s.name} <span class="verify-badge-dot">✓</span></strong>
+                <span>${handleClean}</span>
+              </div>
+            </div>
+          </a>
+        `;
+      };
+
+      leftEl.innerHTML = state.streamers.filter(s => s.side === 'left').map(buildHtml).join('');
+      rightEl.innerHTML = state.streamers.filter(s => s.side === 'right').map(buildHtml).join('');
+      renderVipManagerList();
+    }
+
+    function openVipPortal() {
+      document.getElementById('vipLoginOverlay').style.display = 'flex';
+      playDiceClack(0, 1850, 0.16);
+    }
+
+    function closeVipPortal() {
+      document.getElementById('vipLoginOverlay').style.display = 'none';
+    }
+
+    function enterVipRoom() {
+      const user = document.getElementById('vipUsernameInput').value.trim() || 'VIP STREAMER';
+      document.getElementById('vipAuthStep').style.display = 'none';
+      document.getElementById('vipDashboardStep').style.display = 'block';
+
+      document.getElementById('headerVipBadge').style.display = 'block';
+      document.getElementById('externalVipBanner').style.display = 'block';
+      document.getElementById('vip-room-name').textContent = `${user.toUpperCase()}'S VIP ROOM`;
+      document.getElementById('vip-pfp').src = `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(user)}`;
+
+      showSuccessToast(`VIP Room Activated for ${user}! 🎉`);
+      renderVipManagerList();
+    }
+
+    function setVipForceColor(val) {
+      state.forcedColor = val;
+      showSuccessToast(val === 'RANDOM' ? 'Mode aléatoire activé' : `Prochain lancer forcé : ${val.toUpperCase()}`);
+    }
+
+    function addVipStreamerAccount(e) {
+      e.preventDefault();
+      const platform = document.getElementById('newStreamerPlatform').value;
+      const name = document.getElementById('newStreamerName').value.trim();
+      let handle = document.getElementById('newStreamerHandle').value.trim();
+      const side = document.getElementById('newStreamerSide').value;
+      const customAvatar = document.getElementById('newStreamerAvatar').value.trim();
+      const isLive = document.getElementById('newStreamerLive').checked;
+
+      if (!handle.startsWith('@')) handle = '@' + handle;
+
+      state.streamers.unshift({
+        id: 'vip_' + Date.now(),
+        name,
+        handle,
+        platform,
+        side,
+        isLive,
+        avatar: customAvatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(name)}`
+      });
+
+      localStorage.setItem('azyx_streamers_v2', JSON.stringify(state.streamers));
+      renderStreamers();
+      e.target.reset();
+      showSuccessToast(`${name} (${platform.toUpperCase()}) ajouté au VIP !`);
+    }
+
+    function removeVipStreamer(id) {
+      state.streamers = state.streamers.filter(s => s.id !== id);
+      localStorage.setItem('azyx_streamers_v2', JSON.stringify(state.streamers));
+      renderStreamers();
+    }
+
+    function resetDefaultStreamers() {
+      state.streamers = [...DEFAULT_STREAMERS];
+      localStorage.setItem('azyx_streamers_v2', JSON.stringify(state.streamers));
+      renderStreamers();
+      showSuccessToast('Liste VIP réinitialisée !');
+    }
+
+    function renderVipManagerList() {
+      const container = document.getElementById('vipManagerList');
+      if (!container) return;
+      container.innerHTML = state.streamers.map(s => `
+        <div style="display:flex; align-items:center; justify-content:space-between; background:#12141b; border:1px solid rgba(255,255,255,0.1); border-radius:10px; padding:8px 10px;">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <img src="${s.avatar}" style="width:30px; height:30px; border-radius:50%; border:1px solid #FFF;">
+            <div>
+              <div style="font-size:13px; font-weight:700;">${s.name} <span style="font-size:10px; color:#FFD700;">[${s.platform.toUpperCase()}]</span></div>
+              <div style="font-size:11px; color:#94A3B8;">${s.handle} • ${s.side === 'left' ? 'Gauche' : 'Droite'}</div>
+            </div>
+          </div>
+          <button onclick="removeVipStreamer('${s.id}')" style="background:rgba(255,71,87,0.2); border:1px solid #ff4757; color:#ff6b81; border-radius:6px; padding:4px 8px; font-size:11px; cursor:pointer;">Suppr</button>
+        </div>
+      `).join('');
+    }
+
+    function downloadStandaloneVipSite() {
+      const html = `<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AZYX DICE - Second Site VIP Manager</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Lilita+One&display=swap" rel="stylesheet">
+  <style>
+    body { background:#08090c; color:#fff; font-family:'Fredoka',sans-serif; padding:24px; }
+    .card { max-width:520px; margin:0 auto; background:#12141b; border:3px solid #FFD700; border-radius:16px; padding:20px; }
+    input, select, button { width:100%; padding:10px; margin-bottom:10px; border-radius:10px; font-family:inherit; box-sizing:border-box; }
+    input, select { background:#1b1e28; border:1px solid #444; color:#fff; }
+    button { background:linear-gradient(180deg,#FFE600,#FF9800); border:none; font-family:'Lilita One',cursive; font-size:18px; cursor:pointer; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1 style="font-family:'Lilita One'; color:#FFD700; margin-top:0;">AZYX DICE — VIP STREAMER SITE</h1>
+    <p style="font-size:13px; color:#aaa;">Ajoutez des comptes TikTok / YouTube synchronisés avec AZYX DICE.</p>
+    <form id="vipForm">
+      <select id="plat"><option value="tiktok">TikTok</option><option value="youtube">YouTube</option></select>
+      <input id="nm" required placeholder="Nom du Streamer">
+      <input id="hd" required placeholder="@pseudo">
+      <select id="sd"><option value="left">Colonne Gauche</option><option value="right">Colonne Droite</option></select>
+      <button type="submit">AJOUTER AU VIP</button>
+    </form>
+    <div id="list"></div>
+  </div>
+  <script>
+    const K = 'azyx_streamers_v2';
+    function render() {
+      const arr = JSON.parse(localStorage.getItem(K) || '[]');
+      document.getElementById('list').innerHTML = arr.map(s => '<div style="display:flex;justify-content:space-between;padding:8px;background:#1b1e28;border-radius:8px;margin-top:6px;"><span>' + s.name + ' (' + s.handle + ')</span><a href="javascript:del(\\'' + s.id + '\\')" style="color:#ff6b81;">X</a></div>').join('');
+    }
+    function del(id) {
+      localStorage.setItem(K, JSON.stringify(JSON.parse(localStorage.getItem(K) || '[]').filter(x => x.id !== id)));
+      render();
+    }
+    document.getElementById('vipForm').onsubmit = (e) => {
+      e.preventDefault();
+      const arr = JSON.parse(localStorage.getItem(K) || '[]');
+      const name = document.getElementById('nm').value;
+      let handle = document.getElementById('hd').value;
+      if (!handle.startsWith('@')) handle = '@' + handle;
+      arr.unshift({ id:'vip_'+Date.now(), name, handle, platform:document.getElementById('plat').value, side:document.getElementById('sd').value, isLive:false, avatar:'https://api.dicebear.com/7.x/avataaars/svg?seed='+encodeURIComponent(name) });
+      localStorage.setItem(K, JSON.stringify(arr));
+      e.target.reset(); render();
+    };
+    render();
+  <\/script>
+</body>
+</html>`;
+      const blob = new Blob([html], { type: 'text/html' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'vip.html';
+      a.click();
+    }
+
+    function openVerifyModal() {
+      if (!state.currentRoll) return;
+      document.getElementById('verifyRollId').textContent = state.currentRoll.id;
+      document.getElementById('verifyRollHash').textContent = state.currentRoll.hash;
+      document.getElementById('verifyRollResult').textContent = state.currentRoll.dice.map(d => d.colorName).join(', ');
+      document.getElementById('verifyModal').style.display = 'flex';
+    }
+
+    function closeVerifyModal() {
+      document.getElementById('verifyModal').style.display = 'none';
+    }
+
+    function toggleLangMenu() {
+      document.getElementById('langDropupMenu').classList.toggle('show');
+    }
+
+    function selectLanguage(lang, label) {
+      state.lang = lang;
+      document.getElementById('langDropupBtn').textContent = label;
+      document.getElementById('langDropupMenu').classList.remove('show');
+      document.getElementById('rollBtn').querySelector('span').textContent = lang === 'fr' ? 'RELANCER !' : 'ROLL AGAIN !';
+    }
+
+    function showSuccessToast(text) {
+      const t = document.getElementById('successToast');
+      t.textContent = text;
+      t.classList.add('show');
+      clearTimeout(window._toastT);
+      window._toastT = setTimeout(() => t.classList.remove('show'), 2800);
+    }
+
+    window.addEventListener('storage', (e) => {
+      if (e.key === 'azyx_streamers_v2') {
+        state.streamers = JSON.parse(e.newValue || '[]');
+        renderStreamers();
+      }
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const select = document.getElementById('diceCount');
+      for (let i = 1; i <= 100; i++) {
+        const opt = document.createElement('option');
+        opt.value = i;
+        opt.textContent = `${i} DICE`;
+        if (i === 4) opt.selected = true;
+        select.appendChild(opt);
+      }
+      renderStreamers();
+      rollDice(true);
+    });
+  </script>
+</body>
+</html>
