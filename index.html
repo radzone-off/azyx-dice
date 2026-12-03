@@ -160,6 +160,40 @@
       filter: brightness(1.12);
     }
 
+    .pick-color-swatch.disabled-color {
+      opacity: 0.25;
+      filter: grayscale(85%);
+      border-style: dashed;
+      transform: scale(0.92);
+    }
+
+    .pick-toggle-row {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      flex-wrap: wrap;
+    }
+
+    .pick-toggle-chip {
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      border-radius: 4px;
+      padding: 1px 4px;
+      font-size: 8px;
+      font-weight: 800;
+      line-height: 1.15;
+      color: #FFFFFF;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+      cursor: pointer;
+      user-select: none;
+      transition: opacity 0.15s ease, transform 0.1s ease;
+    }
+
+    .pick-toggle-chip.is-off {
+      opacity: 0.32;
+      text-decoration: line-through;
+      transform: scale(0.94);
+    }
+
     .your-roll-strip {
       min-height: 18px;
       background: rgba(0, 0, 0, 0.5);
@@ -1191,6 +1225,7 @@
       <button type="button" class="pick-color-swatch" style="background:#0000FF;" onclick="pickCustomColor('Blue')" title="Blue"></button>
       <button type="button" class="pick-color-swatch" style="background:#800080;" onclick="pickCustomColor('Purple')" title="Purple"></button>
     </div>
+    <div class="pick-toggle-row" id="colorFilterRow" title="Cliquer pour activer/désactiver une couleur dans les lancers"></div>
     <div class="your-roll-strip" id="yourRollStrip">
       <span class="your-roll-placeholder">YOUR ROLL</span>
     </div>
@@ -1320,7 +1355,7 @@
           </div>
 
           <div class="small-grey-text">
-            Possible colors are: <span style="color:#FF0000; font-weight: 800;">Red</span>, <span style="color:#FFA500; font-weight: 800;">Orange</span>, <span style="color:#FFD700; font-weight: 800;">Yellow</span>, <span style="color:#008000; font-weight: 800;">Green</span>, <span style="color:#0000FF; font-weight: 800;">Blue</span> and <span style="color:#800080; font-weight: 800;">Purple</span>.
+            Possible colors are: <span id="activeColorsSummary"><span style="color:#FF0000; font-weight: 800;">Red</span>, <span style="color:#FFA500; font-weight: 800;">Orange</span>, <span style="color:#FFD700; font-weight: 800;">Yellow</span>, <span style="color:#008000; font-weight: 800;">Green</span>, <span style="color:#0000FF; font-weight: 800;">Blue</span> and <span style="color:#800080; font-weight: 800;">Purple</span>.</span>
           </div>
         </div>
 
@@ -1550,12 +1585,15 @@
     try { savedStreamers = JSON.parse(localStorage.getItem('azyx_streamers_v2')); } catch (e) {}
     let savedHistory = [];
     try { savedHistory = JSON.parse(localStorage.getItem('azyx_history_v2')) || []; } catch (e) {}
+    let savedDisabledColors = [];
+    try { savedDisabledColors = JSON.parse(localStorage.getItem('azyx_disabled_colors_v1')) || []; } catch (e) {}
 
     const state = {
       soundOn: true,
       blurOn: false,
       isRolling: false,
       forcedColor: 'RANDOM',
+      disabledColors: Array.isArray(savedDisabledColors) ? savedDisabledColors : [],
       counter: 0,
       rollsToday: parseInt(localStorage.getItem('azyx_rolls_today_v2') || '1', 10),
       worldRolls: parseInt(localStorage.getItem('azyx_world_rolls_v2') || '124843', 10),
@@ -1643,12 +1681,13 @@
     function rollDice(skipOverlay = false) {
       if (state.isRolling) return;
 
+      const enabledColors = getEnabledColors();
       const count = parseInt(document.getElementById('diceCount').value, 10) || 4;
       const type = document.getElementById('diceType').value;
 
       const results = [];
       for (let i = 0; i < count; i++) {
-        let colorObj = COLORS[Math.floor(Math.random() * COLORS.length)];
+        let colorObj = enabledColors[Math.floor(Math.random() * enabledColors.length)];
         if (!skipOverlay && state.forcedColor !== 'RANDOM') {
           const forced = COLORS.find(c => c.name === state.forcedColor);
           if (forced) colorObj = forced;
@@ -1815,6 +1854,55 @@
       state.pickedColors.push(colorName);
       playDiceClack(0, 1850, 0.14);
       renderPickedStrip();
+    }
+
+    function getEnabledColors() {
+      const filtered = COLORS.filter(c => !state.disabledColors.includes(c.name));
+      return filtered.length > 0 ? filtered : [COLORS[0]];
+    }
+
+    function toggleColorEnabled(colorName) {
+      const idx = state.disabledColors.indexOf(colorName);
+      if (idx === -1) {
+        if (state.disabledColors.length >= COLORS.length - 1) {
+          showSuccessToast('Au moins 1 couleur doit rester active !');
+          return;
+        }
+        state.disabledColors.push(colorName);
+        playDiceClack(0, 1300, 0.14);
+      } else {
+        state.disabledColors.splice(idx, 1);
+        playDiceClack(0, 1900, 0.14);
+      }
+      localStorage.setItem('azyx_disabled_colors_v1', JSON.stringify(state.disabledColors));
+      renderColorFilters();
+    }
+
+    function renderColorFilters() {
+      const row = document.getElementById('colorFilterRow');
+      const swatches = document.querySelectorAll('.pick-color-swatch');
+      COLORS.forEach((c, i) => {
+        const isOff = state.disabledColors.includes(c.name);
+        if (swatches[i]) {
+          swatches[i].classList.toggle('disabled-color', isOff);
+        }
+      });
+
+      if (row) {
+        row.innerHTML = COLORS.map(c => {
+          const isOff = state.disabledColors.includes(c.name);
+          const shortLabel = c.name === 'Orange' ? 'OR' : c.name === 'Yellow' ? 'YL' : c.name === 'Green' ? 'GR' : c.name === 'Purple' ? 'PU' : c.name[0].toUpperCase();
+          return `<span class="pick-toggle-chip ${isOff ? 'is-off' : ''}" style="background:${c.hex};" onclick="toggleColorEnabled('${c.name}')" title="${isOff ? 'Activer' : 'Désactiver'} ${c.name}">${shortLabel}</span>`;
+        }).join('');
+      }
+
+      const summary = document.getElementById('activeColorsSummary');
+      if (summary) {
+        const activeList = COLORS.filter(c => !state.disabledColors.includes(c.name));
+        summary.innerHTML = activeList
+          .map(c => `<span style="color:${c.hex}; font-weight:800;">${c.name}</span>`)
+          .join(', ') + '.';
+      }
     }
 
     function undoPickedColor() {
@@ -2115,6 +2203,7 @@
         select.appendChild(opt);
       }
       initDraggablePickBox();
+      renderColorFilters();
       renderStreamers();
       rollDice(true);
     });
@@ -2135,6 +2224,7 @@
 
       let isDragging = false;
       let activePointerId = null;
+      let dragMode = null; // 'pointer' | 'mouse' | 'touch'
       let offsetX = 0;
       let offsetY = 0;
 
@@ -2147,35 +2237,17 @@
         box.style.top = `${nextTop}px`;
       };
 
-      box.addEventListener('pointerdown', (e) => {
-        if (e.button !== undefined && e.button !== 0) return;
-        // N'empêche pas le clic sur les boutons UNDO / CLR / ROLL / couleurs
-        if (e.target && e.target.closest('button')) return;
-
+      const startDragAt = (clientX, clientY, e) => {
+        if (e.target && e.target.closest('button, .pick-toggle-chip')) return false;
         const rect = box.getBoundingClientRect();
         isDragging = true;
-        activePointerId = e.pointerId;
-        offsetX = e.clientX - rect.left;
-        offsetY = e.clientY - rect.top;
+        offsetX = clientX - rect.left;
+        offsetY = clientY - rect.top;
         box.classList.add('dragging');
+        return true;
+      };
 
-        try {
-          box.setPointerCapture(e.pointerId);
-        } catch (err) {}
-        e.preventDefault();
-      });
-
-      box.addEventListener('pointermove', (e) => {
-        if (!isDragging || (activePointerId !== null && e.pointerId !== activePointerId)) return;
-        clampPosition(e.clientX, e.clientY);
-      });
-
-      const finishDrag = (e) => {
-        if (!isDragging) return;
-        if (activePointerId !== null && e && e.pointerId !== undefined && e.pointerId !== activePointerId) return;
-        isDragging = false;
-        activePointerId = null;
-        box.classList.remove('dragging');
+      const saveCurrentPosition = () => {
         const rect = box.getBoundingClientRect();
         try {
           localStorage.setItem('azyx_pickbox_pos_v1', JSON.stringify({
@@ -2185,8 +2257,81 @@
         } catch (err) {}
       };
 
-      box.addEventListener('pointerup', finishDrag);
-      box.addEventListener('pointercancel', finishDrag);
+      const endDrag = () => {
+        if (!isDragging) return;
+        isDragging = false;
+        activePointerId = null;
+        dragMode = null;
+        box.classList.remove('dragging');
+        saveCurrentPosition();
+      };
+
+      if (window.PointerEvent) {
+        box.addEventListener('pointerdown', (e) => {
+          if (e.button !== undefined && e.button !== 0) return;
+          if (!startDragAt(e.clientX, e.clientY, e)) return;
+          activePointerId = e.pointerId;
+          dragMode = 'pointer';
+          try {
+            box.setPointerCapture(e.pointerId);
+          } catch (err) {}
+          e.preventDefault();
+        });
+
+        window.addEventListener('pointermove', (e) => {
+          if (!isDragging || dragMode !== 'pointer') return;
+          if (activePointerId !== null && e.pointerId !== activePointerId) return;
+          clampPosition(e.clientX, e.clientY);
+        }, true);
+
+        window.addEventListener('pointerup', (e) => {
+          if (!isDragging || dragMode !== 'pointer') return;
+          if (activePointerId !== null && e.pointerId !== undefined && e.pointerId !== activePointerId) return;
+          endDrag();
+        }, true);
+
+        window.addEventListener('pointercancel', endDrag, true);
+      }
+
+      box.addEventListener('mousedown', (e) => {
+        if (isDragging) return;
+        if (e.button !== 0) return;
+        if (!startDragAt(e.clientX, e.clientY, e)) return;
+        dragMode = 'mouse';
+        e.preventDefault();
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (!isDragging || dragMode !== 'mouse') return;
+        clampPosition(e.clientX, e.clientY);
+      }, true);
+
+      window.addEventListener('mouseup', () => {
+        if (!isDragging || dragMode !== 'mouse') return;
+        endDrag();
+      }, true);
+
+      box.addEventListener('touchstart', (e) => {
+        if (isDragging) return;
+        const touch = e.touches && e.touches[0];
+        if (!touch) return;
+        if (!startDragAt(touch.clientX, touch.clientY, e)) return;
+        dragMode = 'touch';
+        e.preventDefault();
+      }, { passive: false });
+
+      window.addEventListener('touchmove', (e) => {
+        if (!isDragging || dragMode !== 'touch') return;
+        const touch = e.touches && e.touches[0];
+        if (!touch) return;
+        clampPosition(touch.clientX, touch.clientY);
+        e.preventDefault();
+      }, { passive: false });
+
+      window.addEventListener('touchend', () => {
+        if (!isDragging || dragMode !== 'touch') return;
+        endDrag();
+      }, true);
 
       window.addEventListener('resize', () => {
         const rect = box.getBoundingClientRect();
